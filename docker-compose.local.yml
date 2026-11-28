@@ -1,0 +1,17 @@
+# -----------------------------------------------------------------------------
+# docker-compose.local.yml — local development overlay.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# This file is NEVER used on the VM. It is deliberately not named
+# docker-compose.override.yml, because Compose reads a file by that name
+# automatically — which would silently apply it on the VM too, and serve the
+# production domain from a config with HTTPS switched off.
+#
+# It changes exactly one thing: which file inside the mounted /etc/caddy
+# directory Caddy reads. `command` is a single value rather than a list, so the
+# override replaces it outright and there is no merge behaviour to reason about.
+# -----------------------------------------------------------------------------
+services:
+  caddy:
+    command: caddy run --config /etc/caddy/Caddyfile.local --adapter caddyfile

@@ -2,10 +2,89 @@
 	email claytons.mota@gmail.com
 }
 
-payroll-credit.com, www.payroll-credit.com {
-	respond "Payroll-Integrated Real-Time Credit Infrastructure — MVP. Services: ingestion.payroll-credit.com, income.payroll-credit.com, decision.payroll-credit.com, creditprofile.payroll-credit.com" 200
+# -----------------------------------------------------------------------------
+# www — the canonical address. Static site, plus same-origin health and API
+# proxies.
+#
+# Two groups of proxy routes live here, and both exist for the same reason:
+# a browser page served from www.payroll-credit.com cannot call
+# ingestion.payroll-credit.com without CORS headers on every service. Routing
+# the calls through the same host keeps them same-origin, so no service needs
+# to know anything about browsers.
+#
+#   /status/*  — health checks for the status panel on the landing page
+#   /api/*     — the four demo endpoints used by /console/
+#
+# These routes must sit in the SAME site block that serves the pages. Moving
+# them to the bare apex while the console is served from www would make every
+# call cross-origin again, which is the whole thing this design avoids.
+#
+# handle_path strips the matched prefix before the rewrite, so {path} below is
+# whatever followed it. /api/income/abc becomes /v1/income/verification/abc.
+# -----------------------------------------------------------------------------
+www.payroll-credit.com {
+	root * /srv/site
+	encode gzip
+
+	# ---- health, for the landing-page status panel ----
+	handle /status/ingestion {
+		rewrite * /v1/payroll/health
+		reverse_proxy ingestion-service:8081
+	}
+
+	handle /status/income {
+		rewrite * /v1/income/health
+		reverse_proxy income-verification-service:8082
+	}
+
+	handle /status/decision {
+		rewrite * /v1/eligibility/health
+		reverse_proxy decision-service:8083
+	}
+
+	handle /status/creditprofile {
+		rewrite * /v1/credit-profile/health
+		reverse_proxy credit-profile-service:8084
+	}
+
+	# ---- API, for the demo console at /console/ ----
+	handle /api/events {
+		rewrite * /v1/payroll/events
+		reverse_proxy ingestion-service:8081
+	}
+
+	handle_path /api/income/* {
+		rewrite * /v1/income/verification{path}
+		reverse_proxy income-verification-service:8082
+	}
+
+	handle_path /api/decision/* {
+		rewrite * /v1/eligibility{path}
+		reverse_proxy decision-service:8083
+	}
+
+	handle_path /api/profile/* {
+		rewrite * /v1/credit-profile{path}
+		reverse_proxy credit-profile-service:8084
+	}
+
+	handle {
+		file_server
+	}
 }
 
+# The bare apex redirects to www, preserving the path, so an old link to
+# payroll-credit.com/console/ still lands on the console. Caddy already holds
+# certificates for both names, so nothing new is requested from Let's Encrypt.
+payroll-credit.com {
+	redir https://www.payroll-credit.com{uri} permanent
+}
+
+# -----------------------------------------------------------------------------
+# Service subdomains — unchanged. These remain the canonical addresses used by
+# the OpenAPI specifications, docs/DEMO.md and the curl walkthrough. The /api/*
+# routes above are an additional path to the same services, not a replacement.
+# -----------------------------------------------------------------------------
 ingestion.payroll-credit.com {
 	reverse_proxy ingestion-service:8081
 }

@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live API Console — Payroll-Integrated Credit Infrastructure</title>
+<meta name="description" content="Submit a payroll history to the running system and see income verification, the eligibility decision and the credit profile returned by the live services.">
+<meta name="robots" content="index,follow">
+<style>
+  :root {
+    --navy:  #1f3a68;
+    --blue:  #1971c2;
+    --green: #2f9e44;
+    --amber: #e8590c;
+    --red:   #c92a2a;
+    --ink:   #212529;
+    --muted: #6c757d;
+    --line:  #dee2e6;
+    --bg:    #ffffff;
+    --tint:  #f8f9fa;
+    --mono:  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.62;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 64px; }
+
+  /* ------------------------------------------------------------------ head */
+  header { border-bottom: 1px solid var(--line); padding: 40px 0 30px; }
+  .crumb { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    line-height: 1.26;
+    letter-spacing: -0.015em;
+    color: var(--navy);
+    font-weight: 700;
+  }
+  .lede { margin: 0; font-size: 16.5px; color: var(--muted); max-width: 62ch; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  p { margin: 0 0 14px; }
+
+  h2 {
+    margin: 42px 0 6px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  h2 b { color: var(--navy); font-weight: 700; }
+  .sub { margin: 0 0 16px; font-size: 14.5px; color: var(--muted); max-width: 66ch; }
+
+  /* --------------------------------------------------------------- presets */
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 20px;
+  }
+  .preset {
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 13px 15px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .preset:hover { border-color: #adb5bd; }
+  .preset[aria-checked="true"] {
+    border-color: var(--blue);
+    background: #f1f7fd;
+    box-shadow: inset 0 0 0 1px var(--blue);
+  }
+  .preset-name { display: block; font-weight: 600; font-size: 14.5px; color: var(--navy); }
+  .preset-note { display: block; font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 3px; }
+
+  /* --------------------------------------------------------------- payload */
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+    margin: 0 0 18px;
+  }
+  .panel-head {
+    background: var(--tint);
+    border-bottom: 1px solid var(--line);
+    padding: 11px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .panel-head em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .panel-body { padding: 14px 15px; }
+
+  .kv { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 4px 14px; font-size: 14px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; word-break: break-word; }
+  .kv dd.m { font-family: var(--mono); font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th {
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); font-weight: 700; white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.m { font-family: var(--mono); font-size: 12.5px; }
+  .tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* --------------------------------------------------------------- actions */
+  .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button.primary, button.ghost {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  button.primary { background: var(--navy); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #17304f; }
+  button.primary:disabled { background: #adb5bd; cursor: default; }
+  button.ghost { background: var(--bg); color: var(--navy); border-color: var(--line); }
+  button.ghost:hover { border-color: #adb5bd; }
+  .hint { font-size: 13.5px; color: var(--muted); }
+
+  /* ----------------------------------------------------------------- steps */
+  .steps { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 9px; }
+  .steps li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 15px; border-bottom: 1px solid var(--line);
+    font-size: 14px; flex-wrap: wrap;
+  }
+  .steps li:last-child { border-bottom: 0; }
+  .mark {
+    width: 20px; height: 20px; border-radius: 50%; flex: none;
+    border: 2px solid var(--line); background: var(--bg);
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; color: #fff; line-height: 1;
+  }
+  li[data-state="run"]  .mark { border-color: var(--blue); border-right-color: transparent; animation: spin .7s linear infinite; }
+  li[data-state="done"] .mark { border-color: var(--green); background: var(--green); }
+  li[data-state="done"] .mark::after { content: "\2713"; }
+  li[data-state="warn"] .mark { border-color: var(--amber); background: var(--amber); }
+  li[data-state="warn"] .mark::after { content: "!"; }
+  li[data-state="fail"] .mark { border-color: var(--red); background: var(--red); }
+  li[data-state="fail"] .mark::after { content: "\00d7"; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .step-label { font-weight: 600; }
+  .step-note { color: var(--muted); font-size: 13px; }
+  .step-time { margin-left: auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ----------------------------------------------------------------- cards */
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .cards.wide { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); }
+  table.hist th, table.hist td { padding: 6px 8px; font-size: 12.5px; }
+  table.hist td:last-child { white-space: nowrap; }
+  .card { border: 1px solid var(--line); border-radius: 9px; padding: 15px; }
+  .card h3 {
+    margin: 0 0 12px; font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); font-weight: 700;
+  }
+  .big {
+    font-size: 27px; font-weight: 700; color: var(--navy);
+    letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums;
+  }
+  .big-note { font-size: 13px; color: var(--muted); margin: 2px 0 14px; }
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 14px; }
+  .metric .mv { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .metric .ml { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.04em; padding: 3px 9px; border-radius: 99px;
+    border: 1px solid currentColor;
+  }
+  .badge.green { color: var(--green); background: #ebfbee; }
+  .badge.amber { color: var(--amber); background: #fff4e6; }
+  .badge.red   { color: var(--red);   background: #fff5f5; }
+  .badge.blue  { color: var(--blue);  background: #e7f1fb; }
+  .badge.grey  { color: var(--muted); background: var(--tint); }
+
+  /* ------------------------------------------------------------- reasoning */
+  .reason {
+    margin: 14px 0 0;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--navy);
+    border-radius: 0 9px 9px 0;
+    background: var(--tint);
+    padding: 15px 17px;
+  }
+  .reason h3 {
+    margin: 0 0 7px; font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); font-weight: 700;
+  }
+  .reason p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--ink); }
+  .reason .why {
+    margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.55;
+  }
+
+  /* ------------------------------------------------------------------- log */
+  .log td.ok  { color: var(--green); font-weight: 600; }
+  .log td.bad { color: var(--amber); font-weight: 600; }
+  details { margin: 14px 0 0; }
+  summary { cursor: pointer; font-size: 14px; color: var(--blue); }
+  pre {
+    background: var(--tint); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 15px; overflow-x: auto; font-size: 12.5px; line-height: 1.5;
+    font-family: var(--mono); margin: 12px 0 0;
+  }
+
+  .note {
+    border: 1px solid var(--line); border-radius: 9px;
+    background: var(--tint); padding: 13px 15px;
+    font-size: 13.5px; color: var(--muted); line-height: 1.55;
+    margin: 22px 0 0;
+  }
+  .note strong { color: var(--ink); }
+
+  footer {
+    margin: 46px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line);
+    font-size: 13.5px; color: var(--muted);
+  }
+  footer a { margin-right: 16px; }
+
+  @media (max-width: 680px) {
+    .presets, .cards, .cards.wide { grid-template-columns: minmax(0, 1fr); }
+    .kv { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+    .kv dt { margin-top: 8px; font-size: 12.5px; }
+    h1 { font-size: 23px; }
+    .big { font-size: 24px; }
+    .step-time { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="crumb"><a href="/">&larr; Payroll-Integrated Real-Time Credit Infrastructure</a></p>
+  <h1>Live API console</h1>
+  <p class="lede">Submit a payroll history to the running system and see what comes back:
+    a verified income assessment, an eligibility decision with the reason it was reached,
+    and an aggregated credit profile. Every value on this page is returned by a service
+    on the server — nothing is computed in your browser.</p>
+</header>
+
+<!-- ============================================================ STEP 1 -->
+<section>
+  <h2><b>1</b> &nbsp;Choose a worker</h2>
+  <p class="sub">Each scenario submits four pay periods for one newly generated worker ID,
+    so your run does not collide with anyone else's.</p>
+
+  <div class="presets" id="presets" role="radiogroup" aria-label="Scenario"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <strong id="pv-title">&nbsp;</strong>
+      <em id="pv-sub">&nbsp;</em>
+    </div>
+    <div class="panel-body">
+      <dl class="kv">
+        <dt>Worker ID</dt><dd class="m" id="pv-user">&nbsp;</dd>
+        <dt>Employer</dt><dd id="pv-emp">&nbsp;</dd>
+        <dt>Payroll provider</dt><dd id="pv-prov">&nbsp;</dd>
+        <dt>Pay frequency</dt><dd id="pv-freq">&nbsp;</dd>
+      </dl>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Pay period</th>
+            <th class="num">Gross</th>
+            <th class="num">Net</th>
+          </tr>
+        </thead>
+        <tbody id="pv-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="run">Run scenario</button>
+    <button class="ghost" id="again" hidden>Run again with a new worker</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</section>
+
+<!-- ============================================================ STEP 2 -->
+<section id="sec-pipe" hidden>
+  <h2><b>2</b> &nbsp;Pipeline</h2>
+  <p class="sub">The four services communicate over Kafka, so results appear as each
+    downstream consumer catches up. The console polls until they do.</p>
+  <ol class="steps" id="steps"></ol>
+</section>
+
+<!-- ============================================================ STEP 3 -->
+<section id="sec-res" hidden>
+  <h2><b>3</b> &nbsp;What the system returned</h2>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Income verification</h3>
+      <div class="big" id="r-income">&mdash;</div>
+      <p class="big-note">Average monthly income, derived from the pay record</p>
+      <div class="metrics">
+        <div class="metric">
+          <div class="mv" id="r-conf">&mdash;</div>
+          <div class="ml">Confidence score<br>(1 &minus; coefficient of variation)</div>
+        </div>
+        <div class="metric">
+          <div class="mv" id="r-label">&mdash;</div>
+          <div class="ml">Stability label</div>
+        </div>
+        <div class="metric">
+          <div class="mv" id="r-events">&mdash;</div>
+          <div class="ml">Pay events considered</div>
+        </div>
+        <div class="metric">
+          <div class="mv" id="r-updated">&mdash;</div>
+          <div class="ml">Last recomputed (UTC)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Eligibility decision</h3>
+      <div class="big" id="r-decision">&mdash;</div>
+      <p class="big-note" id="r-decision-note">&nbsp;</p>
+      <div class="metrics">
+        <div class="metric">
+          <div class="mv" id="r-limit">&mdash;</div>
+          <div class="ml">Recommended credit limit</div>
+        </div>
+        <div class="metric">
+          <div class="mv" id="r-apr">&mdash;</div>
+          <div class="ml">Suggested APR</div>
+        </div>
+        <div class="metric" style="grid-column: 1 / -1;">
+          <div class="mv m" id="r-decid" style="font-size:12.5px;font-family:var(--mono);">&mdash;</div>
+          <div class="ml">Decision ID &mdash; the key of the immutable audit record</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reason">
+    <h3>Reason given for this decision</h3>
+    <p id="r-reason">&mdash;</p>
+    <p class="why">Stored with the decision in an append-only table. It exists so an
+      institution can issue an adverse action notice under Regulation B, and so the
+      decision can be re-derived and audited later from the same inputs.</p>
+  </div>
+
+  <div class="cards wide" style="margin-top:14px;">
+    <div class="card">
+      <h3>Credit profile</h3>
+      <div class="big" id="r-class">&mdash;</div>
+      <p class="big-note" id="r-class-note">&nbsp;</p>
+      <div class="metrics">
+        <div class="metric">
+          <div class="mv" id="r-bureau">&mdash;</div>
+          <div class="ml">Bureau score</div>
+        </div>
+        <div class="metric">
+          <div class="mv" id="r-bsrc">&mdash;</div>
+          <div class="ml">Bureau source</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>How confidence accumulated</h3>
+      <div class="tscroll">
+        <table class="hist">
+          <thead>
+            <tr>
+              <th class="num">Events</th>
+              <th class="num">Income</th>
+              <th class="num">Confidence</th>
+              <th>Label</th>
+            </tr>
+          </thead>
+          <tbody id="r-hist"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ STEP 4 -->
+<section id="sec-log" hidden>
+  <h2><b>4</b> &nbsp;HTTP calls this page made</h2>
+  <p class="sub">Each call below is a real request to the live system. The same calls are
+    documented in the OpenAPI 3.0 specifications in the repository and can be reproduced
+    with <code>curl</code>.</p>
+  <div class="panel">
+    <div class="tscroll">
+      <table class="log">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th class="num">Status</th>
+            <th class="num">Time</th>
+          </tr>
+        </thead>
+        <tbody id="logrows"></tbody>
+      </table>
+    </div>
+  </div>
+  <details>
+    <summary>Raw JSON responses</summary>
+    <pre id="raw"></pre>
+  </details>
+</section>
+
+<div class="note">
+  <strong>What this is.</strong> A reference implementation, built and operated by one
+  engineer, running on a single cloud instance. It is a demonstration of architecture and
+  of decision explainability, not a production credit product, and no decision shown here
+  is an offer of credit. Pay data is synthetic and belongs to no real worker.
+</div>
+
+<footer>
+  <a href="/">Overview</a>
+  <a href="https://github.com/claytonmota/payroll-credit-mvp">Source</a>
+  <a href="https://github.com/claytonmota/payroll-credit-mvp/tree/main/docs/api">OpenAPI specs</a>
+  <a href="https://github.com/claytonmota/payroll-credit-mvp/blob/main/docs/DEMO.md">curl walkthrough</a>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------- scenarios */
+  var PERIODS_BIWEEKLY = [
+    ["2026-04-01", "2026-04-15"],
+    ["2026-05-01", "2026-05-15"],
+    ["2026-05-16", "2026-05-31"],
+    ["2026-06-01", "2026-06-15"]
+  ];
+  var PERIODS_MONTHLY = [
+    ["2026-03-01", "2026-03-31"],
+    ["2026-04-01", "2026-04-30"],
+    ["2026-05-01", "2026-05-31"],
+    ["2026-06-01", "2026-06-30"]
+  ];
+
+  var SCENARIOS = [
+    {
+      id: "stable",
+      name: "Steady biweekly earner",
+      note: "Four identical deposits from one employer.",
+      title: "Steady biweekly earner",
+      sub: "Warehouse logistics · W-2",
+      employer: "PortMiami Logistics LLC",
+      provider: "Gusto",
+      frequency: "BIWEEKLY",
+      thinFile: false,
+      periods: PERIODS_BIWEEKLY,
+      pays: [[3200, 2450], [3200, 2450], [3200, 2450], [3200, 2450]]
+    },
+    {
+      id: "variable",
+      name: "Variable monthly income",
+      note: "Earnings swing between periods, as gig and seasonal work does.",
+      title: "Variable monthly income",
+      sub: "Rideshare and delivery · 1099",
+      employer: "Metro Rideshare Partners",
+      provider: "Rippling",
+      frequency: "MONTHLY",
+      thinFile: false,
+      periods: PERIODS_MONTHLY,
+      pays: [[3100, 3100], [1850, 1850], [4200, 4200], [2400, 2400]]
+    },
+    {
+      id: "thinfile",
+      name: "Thin file — no bureau record",
+      note: "Steady pay, but the bureau holds no credit history for this worker.",
+      title: "Thin file — no bureau record",
+      sub: "Facilities services · W-2 · no credit file",
+      employer: "Sunrise Facilities Services",
+      provider: "Rippling",
+      frequency: "BIWEEKLY",
+      thinFile: true,
+      periods: PERIODS_BIWEEKLY,
+      pays: [[2800, 2200], [2800, 2200], [2800, 2200], [2800, 2200]]
+    },
+    {
+      id: "below",
+      name: "Below the income threshold",
+      note: "Steady but low part-time earnings. Shows an adverse decision and its reason.",
+      title: "Below the income threshold",
+      sub: "Part-time hospitality · W-2",
+      employer: "Coastal Hospitality Group",
+      provider: "Gusto",
+      frequency: "BIWEEKLY",
+      thinFile: false,
+      periods: PERIODS_BIWEEKLY,
+      pays: [[900, 750], [900, 750], [900, 750], [900, 750]]
+    }
+  ];
+
+  var STEP_DEFS = [
+    { key: "post",     label: "Submit pay events",      note: "POST /v1/payroll/events → Kafka" },
+    { key: "income",   label: "Income verification",    note: "GET /v1/income/verification/{userId}" },
+    { key: "decision", label: "Eligibility decision",   note: "GET /v1/eligibility/{userId}" },
+    { key: "profile",  label: "Credit profile",         note: "GET /v1/credit-profile/{userId}" }
+  ];
+
+  var POLL_INTERVAL_MS = 1200;
+  var POLL_TIMEOUT_MS  = 30000;
+
+  /* ----------------------------------------------------------------- utils */
+  var $ = function (id) { return document.getElementById(id); };
+
+  var usd = new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: 2
+  });
+
+  function money(v) {
+    return (typeof v === "number" && isFinite(v)) ? usd.format(v) : "—";
+  }
+  function num(v, dp) {
+    return (typeof v === "number" && isFinite(v)) ? v.toFixed(dp) : "—";
+  }
+  function plain(v) {
+    return (v === null || v === undefined || v === "") ? "—" : String(v);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function stamp(iso) {
+    if (!iso) { return "—"; }
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) { return String(iso); }
+    return d.toISOString().replace("T", " ").slice(0, 19);
+  }
+  function period(p) {
+    return p[0] + " → " + p[1];
+  }
+  function sleep(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
+  }
+  function newUserId(thinFile) {
+    var seed = Date.now().toString(36) +
+               Math.floor(Math.random() * 1296).toString(36);
+    return "console-" + seed + (thinFile ? "-thinfile" : "");
+  }
+
+  /* ----------------------------------------------------------------- state */
+  var current = SCENARIOS[0];
+  var userId = newUserId(current.thinFile);
+  var running = false;
+  var logEntries = [];
+  var rawCollected = {};
+
+  /* ------------------------------------------------------------- presets UI */
+  function renderPresets() {
+    var host = $("presets");
+    host.innerHTML = "";
+    SCENARIOS.forEach(function (s) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", s.id === current.id ? "true" : "false");
+      b.innerHTML = '<span class="preset-name">' + esc(s.name) + "</span>" +
+                    '<span class="preset-note">' + esc(s.note) + "</span>";
+      b.addEventListener("click", function () {
+        if (running) { return; }
+        current = s;
+        userId = newUserId(s.thinFile);
+        renderPresets();
+        renderPayload();
+        resetOutput();
+      });
+      host.appendChild(b);
+    });
+  }
+
+  function renderPayload() {
+    $("pv-title").textContent = current.title;
+    $("pv-sub").textContent = current.sub;
+    $("pv-user").textContent = userId;
+    $("pv-emp").textContent = current.employer;
+    $("pv-prov").textContent = current.provider;
+    $("pv-freq").textContent = current.frequency;
+
+    var body = $("pv-rows");
+    body.innerHTML = "";
+    current.periods.forEach(function (p, i) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + esc(period(p)) + "</td>" +
+        '<td class="num">' + money(current.pays[i][0]) + "</td>" +
+        '<td class="num">' + money(current.pays[i][1]) + "</td>";
+      body.appendChild(tr);
+    });
+  }
+
+  function buildEvents() {
+    return current.periods.map(function (p, i) {
+      return {
+        userId: userId,
+        employerName: current.employer,
+        payPeriodStart: p[0],
+        payPeriodEnd: p[1],
+        grossPay: current.pays[i][0],
+        netPay: current.pays[i][1],
+        payFrequency: current.frequency,
+        sourceProvider: current.provider
+      };
+    });
+  }
+
+  /* -------------------------------------------------------------- steps UI */
+  function renderSteps() {
+    var ol = $("steps");
+    ol.innerHTML = "";
+    STEP_DEFS.forEach(function (s) {
+      var li = document.createElement("li");
+      li.id = "step-" + s.key;
+      li.setAttribute("data-state", "idle");
+      li.innerHTML =
+        '<span class="mark" aria-hidden="true"></span>' +
+        '<span class="step-label">' + esc(s.label) + "</span>" +
+        '<span class="step-note">' + esc(s.note) + "</span>" +
+        '<span class="step-time"></span>';
+      ol.appendChild(li);
+    });
+  }
+
+  function setStep(key, state, time) {
+    var li = $("step-" + key);
+    if (!li) { return; }
+    li.setAttribute("data-state", state);
+    if (time !== undefined) {
+      li.querySelector(".step-time").textContent = time;
+    }
+  }
+
+  /* ---------------------------------------------------------------- log UI */
+  function logCall(method, path, status, ms) {
+    logEntries.push({ method: method, path: path, status: status, ms: ms });
+    var tr = document.createElement("tr");
+    var cls = (status >= 200 && status < 300) ? "ok" : "bad";
+    tr.innerHTML =
+      "<td>" + esc(method) + "</td>" +
+      '<td class="m">' + esc(path) + "</td>" +
+      '<td class="num ' + cls + '">' + esc(status) + "</td>" +
+      '<td class="num">' + ms + " ms</td>";
+    $("logrows").appendChild(tr);
+  }
+
+  function showRaw() {
+    $("raw").textContent = JSON.stringify(rawCollected, null, 2);
+  }
+
+  /* ------------------------------------------------------------------ http */
+  function call(method, path, body) {
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    var opts = { method: method, headers: { Accept: "application/json" } };
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(path, opts).then(function (res) {
+      var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+      var ms = Math.round(t1 - t0);
+      return res.text().then(function (text) {
+        var json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+        logCall(method, path, res.status, ms);
+        return { ok: res.ok, status: res.status, json: json, text: text, ms: ms };
+      });
+    }).catch(function (err) {
+      var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+      logCall(method, path, "network", Math.round(t1 - t0));
+      throw err;
+    });
+  }
+
+  // poll(path, ready) — keeps asking until the endpoint answers 200 with JSON
+  // and, when a `ready` predicate is given, until that predicate is satisfied.
+  //
+  // The predicate matters because 200 does not mean "finished". The whole
+  // cascade can complete in under a second, so the first read can land while
+  // only some of the submitted events have been folded in, and the page would
+  // then show a lower event count than the credit profile's own history —
+  // which reads as a bug to anyone who has not been told it is eventual
+  // consistency. On timeout, a stale-but-valid answer beats no answer.
+  function poll(path, ready) {
+    var started = Date.now();
+    function attempt() {
+      return call("GET", path).then(function (r) {
+        var usable = r.ok && r.json;
+        if (usable && (!ready || ready(r.json))) { return r; }
+        if (Date.now() - started > POLL_TIMEOUT_MS) { return usable ? r : null; }
+        return sleep(POLL_INTERVAL_MS).then(attempt);
+      });
+    }
+    return attempt();
+  }
+
+  /* -------------------------------------------------------------- render results */
+  function decisionTone(d) {
+    if (d === "APPROVED") { return ["green", "Rules evaluated in order; evaluation stopped at the first match."]; }
+    if (d === "REVIEW")   { return ["amber", "Referred for manual review rather than auto-approved or denied."]; }
+    if (d === "DENIED")   { return ["red",   "Declined by the rules engine. The reason below is the one a consumer would receive."]; }
+    return ["grey", ""];
+  }
+  function labelTone(l) {
+    if (l === "STABLE")   { return "green"; }
+    if (l === "MODERATE") { return "amber"; }
+    if (l === "VOLATILE") { return "red"; }
+    return "grey";
+  }
+  function classTone(c) {
+    if (c === "THIN_FILE") { return "blue"; }
+    if (c === "RICH_FILE") { return "green"; }
+    return "grey";
+  }
+
+  function badge(text, tone) {
+    return '<span class="badge ' + tone + '">' + esc(text) + "</span>";
+  }
+
+  function renderIncome(d) {
+    $("r-income").textContent = money(d.averageMonthlyIncome);
+    $("r-conf").textContent = num(d.incomeConfidenceScore, 3);
+    $("r-label").innerHTML = badge(plain(d.incomeStabilityLabel), labelTone(d.incomeStabilityLabel));
+    $("r-events").textContent = plain(d.payEventsConsidered);
+    $("r-updated").textContent = stamp(d.lastUpdated);
+    $("r-updated").style.fontSize = "13px";
+  }
+
+  function renderDecision(d) {
+    var tone = decisionTone(d.decision);
+    $("r-decision").innerHTML = badge(plain(d.decision), tone[0]);
+    $("r-decision-note").textContent = tone[1];
+    $("r-limit").textContent = money(d.creditLimitUsd);
+    $("r-apr").textContent =
+      (typeof d.suggestedApr === "number") ? num(d.suggestedApr, 2) + "%" : "—";
+    $("r-decid").textContent = plain(d.decisionId);
+    $("r-reason").textContent = plain(d.reasoning);
+  }
+
+  function renderProfile(d) {
+    $("r-class").innerHTML = badge(plain(d.thinFileClassification), classTone(d.thinFileClassification));
+    $("r-class-note").textContent =
+      d.thinFileClassification === "THIN_FILE"
+        ? "No bureau history exists for this worker. The decision above was reached from the pay record alone."
+        : "Segmentation combining the bureau response with the income assessment.";
+
+    var hasScore = (d.bureauScore !== null && d.bureauScore !== undefined);
+    $("r-bureau").textContent = hasScore ? String(d.bureauScore) : "No file";
+    $("r-bsrc").textContent = plain(d.bureauSource);
+    if (!hasScore) {
+      $("r-bureau").style.color = "var(--muted)";
+      $("r-bsrc").style.color = "var(--muted)";
+    } else {
+      $("r-bureau").style.color = "";
+      $("r-bsrc").style.color = "";
+    }
+
+    var body = $("r-hist");
+    body.innerHTML = "";
+    var hist = Array.isArray(d.incomeHistory) ? d.incomeHistory : [];
+    if (!hist.length) {
+      body.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">No snapshots recorded.</td></tr>';
+      return;
+    }
+    hist.slice(-8).forEach(function (h) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td class="num">' + plain(h.payEventsConsidered) + "</td>" +
+        '<td class="num">' + money(h.averageMonthlyIncome) + "</td>" +
+        '<td class="num">' + num(h.incomeConfidenceScore, 3) + "</td>" +
+        "<td>" + esc(plain(h.incomeStabilityLabel)) + "</td>";
+      body.appendChild(tr);
+    });
+  }
+
+  function resetOutput() {
+    $("sec-pipe").hidden = true;
+    $("sec-res").hidden = true;
+    $("sec-log").hidden = true;
+    $("logrows").innerHTML = "";
+    $("again").hidden = true;
+    $("hint").textContent = "";
+    logEntries = [];
+    rawCollected = {};
+  }
+
+  /* ------------------------------------------------------------------- run */
+  function run() {
+    if (running) { return; }
+    running = true;
+    resetOutput();
+    $("run").disabled = true;
+    $("run").textContent = "Running…";
+    $("sec-pipe").hidden = false;
+    $("sec-log").hidden = false;
+    renderSteps();
+
+    var events = buildEvents();
+    var t0 = Date.now();
+    var tIngested = 0;
+
+    // Time measured from the moment the last pay event was accepted, which is
+    // what the downstream figure actually means: how long the Kafka cascade
+    // took to produce a queryable result. The latency of the final poll alone
+    // would say nothing about that.
+    function sinceIngest() {
+      return "ready " + ((Date.now() - tIngested) / 1000).toFixed(1) + " s after ingestion";
+    }
+
+    setStep("post", "run");
+
+    var chain = Promise.resolve();
+    var accepted = 0;
+    var failure = null;
+
+    events.forEach(function (ev) {
+      chain = chain.then(function () {
+        if (failure) { return null; }
+        return call("POST", "/api/events", ev).then(function (r) {
+          if (r.ok) {
+            accepted += 1;
+            setStep("post", "run", accepted + " of " + events.length + " accepted");
+          } else {
+            failure = "Ingestion returned HTTP " + r.status +
+                      (r.text ? " — " + r.text.slice(0, 200) : "");
+          }
+          return null;
+        });
+      });
+    });
+
+    chain
+      .then(function () {
+        if (failure) { throw new Error(failure); }
+        tIngested = Date.now();
+        setStep("post", "done", accepted + " of " + events.length + " accepted");
+        setStep("income", "run");
+        return poll("/api/income/" + encodeURIComponent(userId), function (d) {
+          return d.payEventsConsidered >= events.length;
+        });
+      })
+      .then(function (r) {
+        if (!r) {
+          setStep("income", "warn", "no result within 30 s");
+          throw new Error("Income verification produced no result within 30 seconds. " +
+                          "The service may be catching up; try running again.");
+        }
+        rawCollected.incomeVerification = r.json;
+        renderIncome(r.json);
+        $("sec-res").hidden = false;
+        setStep("income", "done", sinceIngest());
+        setStep("decision", "run");
+        return poll("/api/decision/" + encodeURIComponent(userId));
+      })
+      .then(function (r) {
+        if (!r) {
+          setStep("decision", "warn", "no result within 30 s");
+          throw new Error("No eligibility decision within 30 seconds. " +
+                          "The service may be catching up; try running again.");
+        }
+        rawCollected.eligibilityDecision = r.json;
+        renderDecision(r.json);
+        setStep("decision", "done", sinceIngest());
+        setStep("profile", "run");
+        return poll("/api/profile/" + encodeURIComponent(userId), function (d) {
+          return d.payEventsConsidered >= events.length;
+        });
+      })
+      .then(function (r) {
+        if (!r) {
+          setStep("profile", "warn", "no result within 30 s");
+          throw new Error("No credit profile within 30 seconds. " +
+                          "The service may be catching up; try running again.");
+        }
+        rawCollected.creditProfile = r.json;
+        renderProfile(r.json);
+        setStep("profile", "done", sinceIngest());
+        showRaw();
+        $("hint").textContent =
+          "Completed in " + ((Date.now() - t0) / 1000).toFixed(1) + " s, " +
+          logEntries.length + " HTTP calls.";
+      })
+      .catch(function (err) {
+        var msg = (err && err.message) ? err.message :
+                  "The request could not be completed.";
+        if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+          msg = "The browser could not reach the API. The system may be offline; " +
+                "the service status panel on the overview page will say so.";
+        }
+        ["post", "income", "decision", "profile"].forEach(function (k) {
+          var li = $("step-" + k);
+          if (li && li.getAttribute("data-state") === "run") {
+            setStep(k, "fail");
+          }
+        });
+        $("hint").textContent = msg;
+        showRaw();
+      })
+      .then(function () {
+        running = false;
+        $("run").disabled = false;
+        $("run").textContent = "Run scenario";
+        $("again").hidden = false;
+      });
+  }
+
+  /* ----------------------------------------------------------------- wire */
+  $("run").addEventListener("click", run);
+  $("again").addEventListener("click", function () {
+    if (running) { return; }
+    userId = newUserId(current.thinFile);
+    renderPayload();
+    resetOutput();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  renderPresets();
+  renderPayload();
+  renderSteps();
+}());
+</script>
+</body>
+</html>

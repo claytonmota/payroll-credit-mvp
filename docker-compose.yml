@@ -108,7 +108,9 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./infra/Caddyfile:/etc/caddy/Caddyfile
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/Caddyfile.local:/etc/caddy/Caddyfile.local:ro   
+      - ./infra/site:/srv/site:ro                                
       - caddy_data:/data
       - caddy_config:/config
 

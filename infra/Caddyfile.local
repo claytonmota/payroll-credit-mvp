@@ -1,0 +1,69 @@
+# -----------------------------------------------------------------------------
+# Caddyfile.local — local development only. Never used on the VM.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#   open http://localhost/console/
+#
+# Why a second file at all: the production Caddyfile names real hostnames, and
+# Caddy would try to obtain certificates for payroll-credit.com from a laptop
+# that does not own that address. `auto_https off` plus a bare `:80` site block
+# stops that, and `:80` matches any hostname, so `localhost` works.
+#
+# The /api/* and /status/* routes below are character-for-character the ones in
+# the production Caddyfile. That is the whole point of testing here: if a route
+# is wrong, it is wrong in both files, and you find out on the laptop.
+# -----------------------------------------------------------------------------
+{
+	auto_https off
+}
+
+:80 {
+	root * /srv/site
+	encode gzip
+
+	# ---- health, for the landing-page status panel ----
+	handle /status/ingestion {
+		rewrite * /v1/payroll/health
+		reverse_proxy ingestion-service:8081
+	}
+
+	handle /status/income {
+		rewrite * /v1/income/health
+		reverse_proxy income-verification-service:8082
+	}
+
+	handle /status/decision {
+		rewrite * /v1/eligibility/health
+		reverse_proxy decision-service:8083
+	}
+
+	handle /status/creditprofile {
+		rewrite * /v1/credit-profile/health
+		reverse_proxy credit-profile-service:8084
+	}
+
+	# ---- API, for the demo console at /console/ ----
+	handle /api/events {
+		rewrite * /v1/payroll/events
+		reverse_proxy ingestion-service:8081
+	}
+
+	handle_path /api/income/* {
+		rewrite * /v1/income/verification{path}
+		reverse_proxy income-verification-service:8082
+	}
+
+	handle_path /api/decision/* {
+		rewrite * /v1/eligibility{path}
+		reverse_proxy decision-service:8083
+	}
+
+	handle_path /api/profile/* {
+		rewrite * /v1/credit-profile{path}
+		reverse_proxy credit-profile-service:8084
+	}
+
+	handle {
+		file_server
+	}
+}
