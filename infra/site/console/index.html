@@ -214,9 +214,10 @@
     letter-spacing: 0.06em; color: var(--muted); font-weight: 700;
   }
   .reason p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--ink); }
-  .reason .why {
+  .reason .why, .card .why {
     margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.55;
   }
+  .card .why { border-top: 1px solid var(--line); padding-top: 10px; }
 
   /* ------------------------------------------------------------------- log */
   .log td.ok  { color: var(--green); font-weight: 600; }
@@ -388,6 +389,7 @@
           <div class="ml">Bureau source</div>
         </div>
       </div>
+      <p class="why" id="r-bureau-note" hidden></p>
     </div>
     <div class="card">
       <h3>How confidence accumulated</h3>
@@ -533,6 +535,16 @@
 
   var POLL_INTERVAL_MS = 1200;
   var POLL_TIMEOUT_MS  = 30000;
+
+  // This deployment holds no credit bureau agreement, so the bureau response
+  // is produced by a deterministic simulator. The page says so plainly rather
+  // than letting a reader assume a real bureau was queried — the field names a
+  // provider, which is a claim about where the data came from.
+  //
+  // Set this to false once a real adapter is in place, including a vendor's
+  // sandbox: that returns mock data, but the integration itself is genuine.
+  // Then reword the note below to name the environment rather than drop it.
+  var BUREAU_IS_SIMULATED = true;
 
   /* ----------------------------------------------------------------- utils */
   var $ = function (id) { return document.getElementById(id); };
@@ -787,6 +799,19 @@
     } else {
       $("r-bureau").style.color = "";
       $("r-bsrc").style.color = "";
+    }
+
+    // Shown for every scenario, not just the thin-file one: the point is the
+    // provenance of the bureau field itself, which is simulated either way.
+    var note = $("r-bureau-note");
+    note.hidden = !BUREAU_IS_SIMULATED;
+    if (BUREAU_IS_SIMULATED) {
+      note.textContent =
+        "No credit bureau was contacted. This deployment holds no bureau " +
+        "agreement, so the score and source above come from a deterministic " +
+        "simulator standing in for one. Everything else on this page — the " +
+        "income assessment, the decision, and the reason stored with it — is " +
+        "computed from the pay record submitted above.";
     }
 
     var body = $("r-hist");

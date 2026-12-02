@@ -93,7 +93,7 @@ paths:
                     incomeStabilityLabel: STABLE
                     payEventsConsidered: 4
                     bureauScore: 598
-                    bureauSource: Experian
+                    bureauSource: "Experian (simulated)"
                     thinFileClassification: STANDARD
                     incomeHistory:
                       - averageMonthlyIncome: 5306.70
@@ -141,7 +141,7 @@ paths:
                     incomeStabilityLabel: STABLE
                     payEventsConsidered: 8
                     bureauScore: 764
-                    bureauSource: TransUnion
+                    bureauSource: "TransUnion (simulated)"
                     thinFileClassification: RICH_FILE
                     incomeHistory: []
                     lastUpdated: "2026-07-13T23:12:40.887Z"
@@ -235,7 +235,7 @@ components:
           nullable: true
           description: |
             Bureau that returned the score, or `null` when no file exists.
-          example: Experian
+          example: "Experian (simulated)"
         thinFileClassification:
           $ref: '#/components/schemas/ThinFileClassification'
         incomeHistory:

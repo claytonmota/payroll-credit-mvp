@@ -159,7 +159,7 @@ Expected shape:
   "incomeStabilityLabel": "STABLE",
   "payEventsConsidered": 4,
   "bureauScore": 712,
-  "bureauSource": "Experian",
+  "bureauSource": "Experian (simulated)",
   "thinFileClassification": "STANDARD",
   "incomeHistory": [
     { "averageMonthlyIncome": 5306.7, "observedAt": "..." }

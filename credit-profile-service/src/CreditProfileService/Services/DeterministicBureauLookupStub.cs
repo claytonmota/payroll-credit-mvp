@@ -16,7 +16,7 @@ namespace Mota.CreditProfile.Services;
 /// </summary>
 public class DeterministicBureauLookupStub : IBureauLookupService
 {
-    private static readonly string[] Sources = { "Experian", "Equifax", "TransUnion" };
+    private static readonly string[] Sources = { "Experian (simulated)", "Equifax (simulated)", "TransUnion (simulated)" };
 
     public Task<BureauLookupResult> LookupAsync(string userId, CancellationToken cancellationToken = default)
     {

@@ -265,7 +265,7 @@ A document as actually stored, verified against the live database on
   "IncomeStabilityLabel": "STABLE",
   "PayEventsConsidered": 4,
   "BureauScore": 598,
-  "BureauSource": "Experian",
+  "BureauSource": "Experian (simulated)",
   "ThinFileClassification": "STANDARD",
   "IncomeHistory": [
     {
